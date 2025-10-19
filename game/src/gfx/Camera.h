@@ -24,10 +24,10 @@ private:
     glm::vec2 velocity;
     
     // Camera settings
-    static constexpr float FOLLOW_SPEED = 5.0f;
-    static constexpr float SMOOTH_FACTOR = 0.1f;
-    static constexpr float DEADZONE_X = 60.0f;  // Larger deadzone for horizontal following
-    static constexpr float DEADZONE_Y = 0.0f;   // No vertical deadzone needed
+    static constexpr float FOLLOW_SPEED = 25.0f;  // Much faster following
+    static constexpr float SMOOTH_FACTOR = 0.5f;  // More responsive
+    static constexpr float DEADZONE_X = 20.0f;     // Smaller deadzone for tighter following
+    static constexpr float DEADZONE_Y = 0.0f;      // No vertical deadzone needed
 };
 
 } // namespace PixelWell

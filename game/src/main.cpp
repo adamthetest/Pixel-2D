@@ -10,8 +10,10 @@
 #include "core/Constants.h"
 #include "input/InputManager.h"
 #include "world/PlayerSystem.h"
+#include "world/ToolSystem.h"
 #include "world/Tilemap.h"
 #include "gfx/Camera.h"
+#include "ui/UISystem.h"
 
 using namespace PixelWell;
 
@@ -44,12 +46,23 @@ int main(int, char**) {
     entt::registry registry;
     InputManager inputManager;
     PlayerSystem playerSystem(registry);
+    ToolSystem toolSystem(registry);
     Camera camera;
     Tilemap tilemap(50, 12, 16); // 50x12 tiles, 16px each (12 tiles = 192px height, fits in 180px screen)
+    UISystem uiSystem(registry);
     
     // Create player
     playerSystem.createPlayer(glm::vec2(80.0f, 120.0f)); // Start above ground, visible on screen
     playerSystem.setTilemap(&tilemap);
+    
+    // Give player some tools to start with
+    auto playerEntity = registry.view<Position>().begin()[0];
+    toolSystem.giveTool(playerEntity, ToolType::Wand);
+    toolSystem.giveTool(playerEntity, ToolType::Bomb);
+    
+    // Create inventory UI
+    glm::vec2 inventoryPos = glm::vec2(10, 10); // Top-left corner
+    auto inventoryUI = uiSystem.createInventoryUI(inventoryPos);
     
     bool running = true; 
     SDL_Event e; 
@@ -91,7 +104,12 @@ int main(int, char**) {
         // Update game systems
         inputManager.update();
         playerSystem.handleInput(inputManager);
+        playerSystem.handleToolInput(inputManager, toolSystem);
         playerSystem.update(deltaTime);
+        toolSystem.update(deltaTime);
+        
+        // Update UI
+        uiSystem.updateInventoryUI(inventoryUI, playerEntity, toolSystem);
         
         // Update camera to follow player
         auto view = registry.view<Position>();
@@ -128,6 +146,47 @@ int main(int, char**) {
             SDL_SetRenderDrawColor(ren, 255, 100, 100, 255);
             SDL_RenderFillRect(ren, &playerRect);
         }
+        
+        // Draw tool effects
+        auto toolEffectView = registry.view<Position, Collider, ToolEffect>();
+        for (auto entity : toolEffectView) {
+            auto& pos = toolEffectView.get<Position>(entity);
+            auto& collider = toolEffectView.get<Collider>(entity);
+            auto& effect = toolEffectView.get<ToolEffect>(entity);
+            
+            // Convert world position to screen position
+            glm::vec2 screenPos = camera.worldToScreen(pos.pos);
+            
+            SDL_Rect effectRect = {
+                static_cast<int>(screenPos.x), 
+                static_cast<int>(screenPos.y),
+                static_cast<int>(collider.size.x), 
+                static_cast<int>(collider.size.y)
+            };
+            
+            // Color based on tool type
+            switch (effect.requiredTool) {
+                case ToolType::Wand:
+                    SDL_SetRenderDrawColor(ren, 100, 255, 100, 255); // Green
+                    break;
+                case ToolType::Bomb:
+                    SDL_SetRenderDrawColor(ren, 255, 100, 100, 255); // Red
+                    break;
+                case ToolType::Disc:
+                    SDL_SetRenderDrawColor(ren, 100, 100, 255, 255); // Blue
+                    break;
+                case ToolType::Flute:
+                    SDL_SetRenderDrawColor(ren, 255, 255, 100, 255); // Yellow
+                    break;
+                default:
+                    SDL_SetRenderDrawColor(ren, 200, 200, 200, 255); // Gray
+                    break;
+            }
+            SDL_RenderFillRect(ren, &effectRect);
+        }
+        
+        // Render UI (on top of everything)
+        uiSystem.render(ren, camera);
 
         // Present to screen
         SDL_SetRenderTarget(ren, nullptr);

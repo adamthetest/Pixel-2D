@@ -32,6 +32,7 @@ public:
     
     void update(float deltaTime);
     void handleInput(const class InputManager& input);
+    void handleToolInput(const class InputManager& input, class ToolSystem& toolSystem);
     void setTilemap(const class Tilemap* tilemap) { this->tilemap = tilemap; }
     
     entt::entity createPlayer(glm::vec2 position);

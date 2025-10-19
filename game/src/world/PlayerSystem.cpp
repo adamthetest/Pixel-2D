@@ -1,4 +1,5 @@
 #include "PlayerSystem.h"
+#include "ToolSystem.h"
 #include "Tilemap.h"
 #include "../input/InputManager.h"
 #include "../core/Constants.h"
@@ -88,9 +89,11 @@ void PlayerSystem::update(float deltaTime) {
         player.onGround = false;
     }
     
-    // Keep player in world bounds
+    // Keep player in world bounds (not screen bounds)
     if (pos.pos.x < 0.0f) pos.pos.x = 0.0f;
-    if (pos.pos.x > LOGICAL_W - collider.size.x) pos.pos.x = LOGICAL_W - collider.size.x;
+    // Allow player to move within world bounds - camera will center them
+    float worldWidth = 50 * 16; // 50 tiles * 16 pixels per tile
+    if (pos.pos.x > worldWidth - collider.size.x) pos.pos.x = worldWidth - collider.size.x;
 }
 
 void PlayerSystem::handleInput(const InputManager& input) {
@@ -122,6 +125,25 @@ void PlayerSystem::handleInput(const InputManager& input) {
         player.coyoteTime = 0.0f;
         player.onGround = false;
         spdlog::debug("Player jumped");
+    }
+}
+
+void PlayerSystem::handleToolInput(const InputManager& input, ToolSystem& toolSystem) {
+    if (playerEntity == entt::null) return;
+    
+    // Tool selection
+    if (input.isToolNextPressed()) {
+        toolSystem.selectNextTool(playerEntity);
+    }
+    if (input.isToolPrevPressed()) {
+        toolSystem.selectPreviousTool(playerEntity);
+    }
+    
+    // Tool usage
+    if (input.isToolUsePressed()) {
+        auto& player = registry.get<Player>(playerEntity);
+        glm::vec2 direction = player.facingRight ? glm::vec2(1.0f, 0.0f) : glm::vec2(-1.0f, 0.0f);
+        toolSystem.useTool(playerEntity, direction);
     }
 }
 

@@ -1,6 +1,7 @@
 #include "Camera.h"
 #include "../core/Constants.h"
 #include <algorithm>
+#include <spdlog/spdlog.h>
 
 namespace PixelWell {
 
@@ -20,13 +21,16 @@ void Camera::update(float deltaTime) {
     position += velocity * deltaTime * FOLLOW_SPEED;
     
     // Keep camera within world bounds - only constrain X axis
-    position.x = std::max(0.0f, std::min(position.x, 1000.0f - LOGICAL_W));
+    // Allow camera to move freely horizontally within the tilemap bounds
+    float worldWidth = 50 * 16; // 50 tiles * 16 pixels per tile
+    position.x = std::max(0.0f, std::min(position.x, worldWidth - LOGICAL_W));
     position.y = 0.0f; // Always stay at top of world
 }
 
 void Camera::followTarget(glm::vec2 targetPosition) {
-    // Only follow X position, ignore Y position
-    this->targetPosition = glm::vec2(targetPosition.x, 0.0f);
+    // Center the player on screen horizontally
+    float targetCameraX = targetPosition.x - (LOGICAL_W / 2.0f);
+    this->targetPosition = glm::vec2(targetCameraX, 0.0f);
 }
 
 glm::vec2 Camera::worldToScreen(glm::vec2 worldPos) const {

@@ -119,4 +119,17 @@ bool InputManager::isGamepadButtonPressed(int button) const {
     return SDL_GameControllerGetButton(gamepad, static_cast<SDL_GameControllerButton>(button));
 }
 
+bool InputManager::isToolUsePressed() const {
+    return isActionPressed(Action::Tool1);
+}
+
+bool InputManager::isToolNextPressed() const {
+    return isActionJustPressed(Action::Tool2);
+}
+
+bool InputManager::isToolPrevPressed() const {
+    // Use interact key for tool previous for now
+    return isActionJustPressed(Action::Interact);
+}
+
 } // namespace PixelWell

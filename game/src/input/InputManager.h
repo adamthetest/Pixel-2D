@@ -32,6 +32,11 @@ public:
     void removeGamepad(int deviceIndex);
     bool hasGamepad() const { return gamepad != nullptr; }
     
+    // Tool actions
+    bool isToolUsePressed() const;
+    bool isToolNextPressed() const;
+    bool isToolPrevPressed() const;
+    
     // Configuration
     void loadBindings();
     void saveBindings();
