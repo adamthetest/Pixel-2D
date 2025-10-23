@@ -65,6 +65,7 @@ private:
     // Tool creation helpers
     Tool createTool(ToolType type);
     void createToolEffect(entt::entity entity, ToolType toolType, glm::vec2 position);
+    bool checkToolCollision(entt::entity objectEntity, glm::vec2 toolPosition) const;
 };
 
 } // namespace PixelWell

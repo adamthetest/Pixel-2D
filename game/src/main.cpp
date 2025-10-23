@@ -11,6 +11,7 @@
 #include "input/InputManager.h"
 #include "world/PlayerSystem.h"
 #include "world/ToolSystem.h"
+#include "world/InteractiveSystem.h"
 #include "world/Tilemap.h"
 #include "gfx/Camera.h"
 #include "ui/UISystem.h"
@@ -47,6 +48,7 @@ int main(int, char**) {
     InputManager inputManager;
     PlayerSystem playerSystem(registry);
     ToolSystem toolSystem(registry);
+    InteractiveSystem interactiveSystem(registry);
     Camera camera;
     Tilemap tilemap(50, 12, 16); // 50x12 tiles, 16px each (12 tiles = 192px height, fits in 180px screen)
     UISystem uiSystem(registry);
@@ -63,6 +65,16 @@ int main(int, char**) {
     // Create inventory UI
     glm::vec2 inventoryPos = glm::vec2(10, 10); // Top-left corner
     auto inventoryUI = uiSystem.createInventoryUI(inventoryPos);
+    
+    // Create some interactive objects for testing
+    auto door1 = interactiveSystem.createDoor(glm::vec2(200, 160), glm::vec2(16, 32), DoorType::Sliding);
+    interactiveSystem.setRequiredTool(door1, ToolType::Wand);
+    
+    auto door2 = interactiveSystem.createDoor(glm::vec2(300, 160), glm::vec2(16, 32), DoorType::Rising);
+    interactiveSystem.setRequiredTool(door2, ToolType::Bomb);
+    
+    auto trigger1 = interactiveSystem.createTrigger(glm::vec2(150, 160), glm::vec2(16, 8), TriggerType::PressurePlate);
+    interactiveSystem.connectTriggerToObject(trigger1, door1);
     
     bool running = true; 
     SDL_Event e; 
@@ -107,6 +119,7 @@ int main(int, char**) {
         playerSystem.handleToolInput(inputManager, toolSystem);
         playerSystem.update(deltaTime);
         toolSystem.update(deltaTime);
+        interactiveSystem.update(deltaTime);
         
         // Update UI
         uiSystem.updateInventoryUI(inventoryUI, playerEntity, toolSystem);
@@ -183,6 +196,66 @@ int main(int, char**) {
                     break;
             }
             SDL_RenderFillRect(ren, &effectRect);
+        }
+        
+        // Draw doors
+        auto doorView = registry.view<Position, Collider, Door>();
+        for (auto entity : doorView) {
+            auto& pos = doorView.get<Position>(entity);
+            auto& collider = doorView.get<Collider>(entity);
+            auto& door = doorView.get<Door>(entity);
+            
+            // Convert world position to screen position
+            glm::vec2 screenPos = camera.worldToScreen(pos.pos);
+            
+            SDL_Rect doorRect = {
+                static_cast<int>(screenPos.x), 
+                static_cast<int>(screenPos.y),
+                static_cast<int>(collider.size.x), 
+                static_cast<int>(collider.size.y)
+            };
+            
+            // Color based on door state
+            if (door.isOpen) {
+                SDL_SetRenderDrawColor(ren, 100, 200, 100, 255); // Green when open
+            } else {
+                SDL_SetRenderDrawColor(ren, 150, 100, 50, 255); // Brown when closed
+            }
+            SDL_RenderFillRect(ren, &doorRect);
+            
+            // Draw border
+            SDL_SetRenderDrawColor(ren, 200, 200, 200, 255);
+            SDL_RenderDrawRect(ren, &doorRect);
+        }
+        
+        // Draw triggers
+        auto triggerView = registry.view<Position, Collider, Trigger>();
+        for (auto entity : triggerView) {
+            auto& pos = triggerView.get<Position>(entity);
+            auto& collider = triggerView.get<Collider>(entity);
+            auto& trigger = triggerView.get<Trigger>(entity);
+            
+            // Convert world position to screen position
+            glm::vec2 screenPos = camera.worldToScreen(pos.pos);
+            
+            SDL_Rect triggerRect = {
+                static_cast<int>(screenPos.x), 
+                static_cast<int>(screenPos.y),
+                static_cast<int>(collider.size.x), 
+                static_cast<int>(collider.size.y)
+            };
+            
+            // Color based on trigger state
+            if (trigger.isActive) {
+                SDL_SetRenderDrawColor(ren, 255, 200, 100, 255); // Orange when active
+            } else {
+                SDL_SetRenderDrawColor(ren, 100, 100, 200, 255); // Blue when inactive
+            }
+            SDL_RenderFillRect(ren, &triggerRect);
+            
+            // Draw border
+            SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
+            SDL_RenderDrawRect(ren, &triggerRect);
         }
         
         // Render UI (on top of everything)

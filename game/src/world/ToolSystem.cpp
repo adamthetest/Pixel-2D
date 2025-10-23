@@ -1,4 +1,5 @@
 #include "ToolSystem.h"
+#include "InteractiveSystem.h"  // For Interactive component
 #include "PlayerSystem.h"  // For Position and Collider components
 #include "../core/Constants.h"
 #include <spdlog/spdlog.h>
@@ -62,6 +63,19 @@ void ToolSystem::useTool(entt::entity entity, glm::vec2 direction) {
     // Create tool effect entity
     auto& pos = registry.get<Position>(entity);
     createToolEffect(entity, currentTool, pos.pos + direction * 20.0f);
+    
+    // Check for interactions with interactive objects
+    auto interactiveView = registry.view<Position, Collider, Interactive>();
+    for (auto interactiveEntity : interactiveView) {
+        auto& interactivePos = interactiveView.get<Position>(interactiveEntity);
+        auto& interactiveCollider = interactiveView.get<Collider>(interactiveEntity);
+        
+        // Check if tool effect hits interactive object
+        glm::vec2 toolEffectPos = pos.pos + direction * 20.0f;
+        if (checkToolCollision(interactiveEntity, toolEffectPos)) {
+            applyToolEffect(interactiveEntity, currentTool);
+        }
+    }
     
     spdlog::debug("Used tool {} in direction ({}, {})", 
                   static_cast<int>(currentTool), direction.x, direction.y);
@@ -185,6 +199,19 @@ void ToolSystem::createToolEffect(entt::entity entity, ToolType toolType, glm::v
     Collider collider;
     collider.size = glm::vec2(8.0f, 8.0f);
     registry.emplace<Collider>(effectEntity, collider);
+}
+
+bool ToolSystem::checkToolCollision(entt::entity objectEntity, glm::vec2 toolPosition) const {
+    if (!registry.all_of<Position, Collider>(objectEntity)) return false;
+    
+    auto& objectPos = registry.get<Position>(objectEntity);
+    auto& objectCollider = registry.get<Collider>(objectEntity);
+    
+    // Simple point-in-rectangle check
+    return (toolPosition.x >= objectPos.pos.x &&
+            toolPosition.x <= objectPos.pos.x + objectCollider.size.x &&
+            toolPosition.y >= objectPos.pos.y &&
+            toolPosition.y <= objectPos.pos.y + objectCollider.size.y);
 }
 
 } // namespace PixelWell
